@@ -1,0 +1,10 @@
+# per-machine config
+model.txt
+
+# runtime output
+logs/
+*.log
+
+# windows junk
+Thumbs.db
+desktop.ini

@@ -1,0 +1,8 @@
+# Extra options passed to `llama serve` (single line, space separated).
+# Leave empty to let llama.cpp auto-fit the model to your GPU/RAM.
+#
+# Examples:
+#   -c 16384                       context size
+#   -ngl 99                        offload layers to GPU
+#   --flash-attn on
+#   -c 32768 --flash-attn on

@@ -1,0 +1,12 @@
+# Paste ONE Hugging Face model link below, save, then launch "LLM Harness" from the Start Menu.
+# The launcher checks your hardware against the model size before starting.
+#
+# Accepted formats:
+#   https://huggingface.co/<user>/<repo>                                   (whole repo; picks Q4_K_M by default)
+#   https://huggingface.co/<user>/<repo>/blob/main/<file>.gguf             (exact file)
+#   <user>/<repo>:<quant>                                                  (short form, e.g. unsloth/Qwen3.5-9B-GGUF:Q4_K_M)
+#   C:\path\to\local-model.gguf                                            (local file, no download)
+#
+# Extra llama-server options go in args.txt (e.g. context size).
+
+https://huggingface.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M
