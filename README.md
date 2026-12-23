@@ -124,6 +124,36 @@ API key : (any non-empty string, e.g. local)
 Model   : see http://127.0.0.1:8080/v1/models
 ```
 
+### OpenCode auto-discovery
+
+OpenCode V2 can read the model list straight from the running server, so whatever model the harness is currently serving shows up automatically in `opencode models` and `/models`. Add this provider to `~/.config/opencode/opencode.jsonc`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "hermes": {
+      "name": "Hermes (LLM Harness)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8080/v1",
+        "apiKey": "local"
+      },
+      "discovery": { "format": "openai" }
+    }
+  }
+}
+```
+
+Then list / use it:
+
+```sh
+opencode models                                  # includes hermes/<model-id>
+opencode run --model "hermes/<model-id>" "hi"
+```
+
+`discovery.format: "openai"` makes OpenCode poll `http://127.0.0.1:8080/v1/models` (on startup, on config change, and every 10 minutes), so switching the model in `model.txt` and relaunching the harness changes the `hermes/...` entry without editing OpenCode's config. The provider is simply unavailable while the harness window is closed.
+
 ## Stopping
 
 Close the server window (or press `Ctrl+C` in it). That terminates the model server.
