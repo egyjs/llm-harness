@@ -320,6 +320,16 @@ if ($health -eq 503) {
     }
 }
 
+# ---- Single instance guard (another launcher may still be downloading/loading) ----
+$createdNew = $false
+$script:LauncherMutex = New-Object System.Threading.Mutex($true, 'Local\LLMHarnessLauncher', [ref]$createdNew)
+if (-not $createdNew) {
+    Write-Host "LLM Harness is already starting up or running in another window." -ForegroundColor Yellow
+    Write-Host "Wait for the server to finish downloading/loading - Chrome opens automatically when it is ready." -ForegroundColor Yellow
+    [void][System.Windows.Forms.MessageBox]::Show("LLM Harness is already starting up or running in another window.`n`nWait for the server to finish downloading/loading - Chrome opens automatically when it is ready.", 'LLM Harness', 'OK', 'Information')
+    exit 0
+}
+
 # ---- Locate llama ----
 $llama = @(
     "$env:LOCALAPPDATA\Microsoft\WindowsApps\llama.exe",
@@ -407,12 +417,36 @@ $proc = Start-Process -FilePath $llama -ArgumentList $argLine -WorkingDirectory 
 
 # ---- Wait until the server answers /health with 200 ----
 $deadline = (Get-Date).AddMinutes(90)
+$started = Get-Date
+$nextStatus = $started.AddSeconds(4)
+$repoCacheDir = ''
+if ($spec.Kind -eq 'hf' -and $spec.Repo) {
+    $repoCacheDir = Join-Path (Get-CacheDir) ('models--' + ($spec.Repo -replace '/', '--'))
+}
 $ready = $false
 while ((Get-Date) -lt $deadline) {
     Write-NewLog $ErrLog
     Write-NewLog $OutLog
     $code = Get-Health
     if ($code -eq 200) { $ready = $true; break }
+    if ((Get-Date) -ge $nextStatus) {
+        $elapsed = [int]((Get-Date) - $started).TotalSeconds
+        $status = "  ...waiting for server ({0}s elapsed) - Chrome opens automatically when ready" -f $elapsed
+        if ($needsDownload -and $sizeBytes -gt 0 -and $repoCacheDir -and (Test-Path -LiteralPath $repoCacheDir)) {
+            $have = 0
+            try { $have = [int64](Get-ChildItem -LiteralPath $repoCacheDir -Recurse -File -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum } catch { }
+            if ($have -gt 0) {
+                $pct = [math]::Min(99, [int](100 * $have / $sizeBytes))
+                $status = "  ...downloading/loading model: {0:N0} / {1:N0} MB ({2}%) - Chrome opens automatically when ready" -f ($have / 1MB), ($sizeBytes / 1MB), $pct
+            } elseif ($elapsed -ge 10) {
+                $status = "  ...downloading/loading model ({0}s elapsed) - Chrome opens automatically when ready" -f $elapsed
+            }
+        } elseif ($elapsed -ge 10) {
+            $status = "  ...loading model into memory ({0}s elapsed) - Chrome opens automatically when ready" -f $elapsed
+        }
+        Write-Host $status -ForegroundColor DarkGray
+        $nextStatus = (Get-Date).AddSeconds(10)
+    }
     if ($proc.HasExited) {
         Write-NewLog $ErrLog
         Write-NewLog $OutLog

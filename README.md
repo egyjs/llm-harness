@@ -14,7 +14,8 @@ Start Menu shortcut  ->  hardware compatibility check  ->  llama-server -hf <hug
 - **Hardware compatibility check** before every launch: compares the model size with your GPU VRAM (NVIDIA via `nvidia-smi`), free system RAM and free disk space, then prints a verdict (`EXCELLENT` / `GOOD` / `FAIR` / `POOR` / `NOT COMPATIBLE`) and asks before starting a risky setup.
 - **Built-in lightweight chat harness** served at `http://127.0.0.1:8080` and opened in Chrome.
 - **OpenAI-compatible API** at `http://127.0.0.1:8080/v1` so other tools/agents can use the same local model.
-- **One-click launch** from a Start Menu shortcut, plus single-instance behaviour (clicking again just focuses/opens Chrome).
+- **One-click launch** from a Start Menu shortcut, plus single-instance behaviour: clicking again while the server is running just opens Chrome; clicking while it is still downloading/loading shows an info message instead of starting a duplicate. A named mutex guards against double launches.
+- **Progress in the launcher window**: while the first-run download/load is in progress it prints `...downloading/loading model: 310 / 2,594 MB (11%) ...` every 10 s until the server is ready.
 - **No terminal needed**: logs stream in the server window; close it to stop the model.
 
 ## Requirements
@@ -111,7 +112,7 @@ Disk check: models are downloaded into the Hugging Face hub cache (`%USERPROFILE
 .\start-llm-harness.ps1 -Port 8081 -NoBrowser
 ```
 
-Clicking the shortcut while the server is already running just opens Chrome. If the server is still loading/downloading, it waits for it to become ready instead of starting a second copy.
+Clicking the shortcut while the server is already running just opens Chrome. If a launcher is already downloading/loading the model, a second launch shows an info message instead of starting a second copy; once the server is up, Chrome opens automatically in the original launch. While the model is loading, the tab/window from a previous session may say "Server unavailable - Retry" until llama-server starts listening on port 8080; use the new Chrome window that opens when it is ready (or press Retry then).
 
 ## Talking to the model from other harnesses / agents
 
